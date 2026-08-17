@@ -1,11 +1,11 @@
 const express = require('express');
-const fs = require('fs');
 const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'shuttle';
-const STATE_FILE = path.join(__dirname, 'state.json');
+const GIST_ID = process.env.GIST_ID;
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
 const DEFAULT = {
   players: [],
@@ -14,12 +14,42 @@ const DEFAULT = {
   nid: 1
 };
 
-function load() {
-  try { return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { return { ...DEFAULT }; }
+// In-memory cache (fast reads, persisted via Gist)
+let stateCache = null;
+
+async function loadFromGist() {
+  if (!GIST_ID || !GITHUB_TOKEN) return { ...DEFAULT };
+  try {
+    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      headers: { 'Authorization': `Bearer ${GITHUB_TOKEN}`, 'Accept': 'application/vnd.github.v3+json' }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return JSON.parse(data.files['state.json'].content);
+  } catch (e) {
+    console.error('Gist load error:', e.message);
+    return { ...DEFAULT };
+  }
 }
-function dump(data) {
-  fs.writeFileSync(STATE_FILE, JSON.stringify(data));
+
+async function saveToGist(state) {
+  if (!GIST_ID || !GITHUB_TOKEN) return;
+  try {
+    await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${GITHUB_TOKEN}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ files: { 'state.json': { content: JSON.stringify(state) } } })
+    });
+  } catch (e) {
+    console.error('Gist save error:', e.message);
+  }
 }
+
+function getState() { return stateCache ?? { ...DEFAULT }; }
 
 // SSE broadcast
 const clients = new Set();
@@ -41,14 +71,16 @@ app.get('/display', (req, res) => res.sendFile(path.join(__dirname, 'public', 'd
 app.get('/admin',   (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 // Public: read state
-app.get('/api/state', (req, res) => res.json(load()));
+app.get('/api/state', (req, res) => res.json(getState()));
 
 // Admin: write state
-app.post('/api/state', auth, (req, res) => {
+app.post('/api/state', auth, async (req, res) => {
   if (!req.body.data) return res.status(400).json({ error: 'No data' });
-  dump(req.body.data);
+  stateCache = req.body.data;
   broadcast(req.body.data);
   res.json({ ok: true });
+  // Persist to Gist in the background (non-blocking for client)
+  saveToGist(req.body.data).catch(console.error);
 });
 
 // SSE stream for live updates
@@ -58,8 +90,19 @@ app.get('/api/events', (req, res) => {
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
   clients.add(res);
-  res.write(`data: ${JSON.stringify(load())}\n\n`);
+  res.write(`data: ${JSON.stringify(getState())}\n\n`);
   req.on('close', () => clients.delete(res));
 });
 
-app.listen(PORT, () => console.log(`🏸 Running on http://localhost:${PORT}  (admin key: ${ADMIN_KEY})`));
+// Load state from Gist on startup, then start listening
+loadFromGist().then(state => {
+  stateCache = state;
+  app.listen(PORT, () => {
+    console.log(`🏸 Running on http://localhost:${PORT}  (admin key: ${ADMIN_KEY})`);
+    console.log(`📦 Loaded: ${state.players.length} players, ${state.rounds.length} rounds`);
+  });
+}).catch(err => {
+  console.error('Startup error:', err);
+  stateCache = { ...DEFAULT };
+  app.listen(PORT);
+});
