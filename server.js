@@ -36,6 +36,10 @@ function auth(req, res, next) {
   res.status(401).json({ error: 'Unauthorized' });
 }
 
+// Page routes
+app.get('/display', (req, res) => res.sendFile(path.join(__dirname, 'public', 'display.html')));
+app.get('/admin',   (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
 // Public: read state
 app.get('/api/state', (req, res) => res.json(load()));
 
