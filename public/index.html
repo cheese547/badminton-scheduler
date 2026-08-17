@@ -39,13 +39,19 @@
   </div>
 
   <!-- Status / key bar -->
-  <div class="bg-white rounded-2xl shadow-sm p-3 mb-4 flex items-center gap-3 text-sm">
+  <div id="keyBar" class="bg-white rounded-2xl shadow-sm p-3 mb-4 flex items-center gap-3 text-sm flex-wrap">
     <span id="saveStatus" class="text-slate-400">載入中…</span>
     <div class="flex-1"></div>
     <span class="text-slate-400 text-xs">管理員密碼：</span>
-    <input id="keyInput" type="password" placeholder="輸入管理員密碼" value=""
-      class="border border-slate-200 rounded-lg px-3 py-1.5 text-sm w-40 focus:outline-none focus:ring-2 focus:ring-blue-300"
-      onchange="setKey(this.value)">
+    <input id="keyInput" type="text" placeholder="輸入 Render 上設定的密碼" value=""
+      class="border border-slate-200 rounded-lg px-3 py-1.5 text-sm w-48 focus:outline-none focus:ring-2 focus:ring-blue-300"
+      oninput="setKey(this.value)">
+    <button onclick="testConnection()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-medium">測試連線</button>
+  </div>
+
+  <!-- 密碼錯誤提示 -->
+  <div id="authError" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 mb-4 text-sm">
+    ⚠️ <strong>密碼錯誤！</strong> 請在上方「管理員密碼」欄輸入你在 Render 設定的 <code>ADMIN_KEY</code> 值，否則賽程無法儲存到伺服器。
   </div>
 
   <!-- Stats bar -->
@@ -74,25 +80,57 @@ function setKey(k){ adminKey = k; localStorage.setItem('adminKey', k); }
 async function fetchState(){
   try {
     const r = await fetch('/api/state');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
     S = await r.json();
-    setStatus('已同步 ✓', 'text-green-500');
+    setStatus('已連線 ✓', 'text-green-500');
     renderAll();
   } catch(e) {
-    setStatus('載入失敗', 'text-red-500');
+    setStatus('無法連線到伺服器', 'text-red-500');
   }
 }
 
 async function save(){
   setStatus('儲存中…', 'text-blue-500');
   try {
-    await fetch('/api/state', {
+    const r = await fetch('/api/state', {
       method: 'POST',
       headers: {'Content-Type':'application/json','X-Admin-Key': adminKey},
       body: JSON.stringify({data: S})
     });
+    if (r.status === 401) {
+      setStatus('❌ 密碼錯誤，資料未儲存！', 'text-red-600 font-bold');
+      document.getElementById('authError').classList.remove('hidden');
+      document.getElementById('keyBar').classList.add('ring-2','ring-red-400');
+      return;
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    document.getElementById('authError').classList.add('hidden');
+    document.getElementById('keyBar').classList.remove('ring-2','ring-red-400');
     setStatus('已儲存 ✓', 'text-green-500');
   } catch(e) {
-    setStatus('儲存失敗 ✗', 'text-red-500');
+    setStatus('儲存失敗：' + e.message, 'text-red-500');
+  }
+}
+
+async function testConnection(){
+  setStatus('測試中…', 'text-blue-500');
+  try {
+    const r = await fetch('/api/state', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-Admin-Key': adminKey},
+      body: JSON.stringify({data: S})
+    });
+    if (r.status === 401) {
+      setStatus('❌ 密碼錯誤', 'text-red-600 font-bold');
+      document.getElementById('authError').classList.remove('hidden');
+      document.getElementById('keyBar').classList.add('ring-2','ring-red-400');
+    } else if (r.ok) {
+      setStatus('✅ 密碼正確，連線成功！', 'text-green-600 font-bold');
+      document.getElementById('authError').classList.add('hidden');
+      document.getElementById('keyBar').classList.remove('ring-2','ring-red-400');
+    }
+  } catch(e) {
+    setStatus('網路錯誤：' + e.message, 'text-red-500');
   }
 }
 
