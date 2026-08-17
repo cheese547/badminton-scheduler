@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🏸 羽球賽程 — 即時顯示</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+    .badge-m { background:rgba(219,234,254,0.2); color:#93c5fd; border:1px solid rgba(147,197,253,0.3); }
+    .badge-f { background:rgba(252,231,243,0.2); color:#f9a8d4; border:1px solid rgba(249,168,212,0.3); }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+    .court-card { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); backdrop-filter:blur(10px); }
+    .done-card { background:rgba(34,197,94,0.08); border:1px solid rgba(34,197,94,0.2); }
+    .score-win  { color:#4ade80; }
+    .score-lose { color:#94a3b8; }
+    #tabs-nav button.active { background:rgba(255,255,255,0.15); color:white; }
+    #tabs-nav button { color:rgba(255,255,255,0.5); }
+  </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen">
+
+<!-- Top bar -->
+<div class="sticky top-0 z-10 bg-slate-900/90 backdrop-blur border-b border-white/10">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="text-2xl">🏸</span>
+      <div>
+        <h1 class="font-bold text-lg leading-none">羽球賽程</h1>
+        <div class="text-xs text-slate-400 mt-0.5" id="subtitle">即時顯示</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div id="clock" class="text-slate-300 font-mono text-sm"></div>
+      <div id="connStatus" class="flex items-center gap-1.5 text-xs">
+        <span class="w-2 h-2 rounded-full bg-slate-500 pulse" id="connDot"></span>
+        <span id="connText" class="text-slate-500">連線中…</span>
+      </div>
+    </div>
+  </div>
+  <!-- Tab nav -->
+  <div id="tabs-nav" class="flex border-t border-white/10 max-w-6xl mx-auto">
+    <button onclick="showTab('current')" class="flex-1 py-2.5 text-sm font-medium active" id="btn-current">📋 當前賽程</button>
+    <button onclick="showTab('all')"     class="flex-1 py-2.5 text-sm font-medium"        id="btn-all">📖 所有記錄</button>
+    <button onclick="showTab('rank')"    class="flex-1 py-2.5 text-sm font-medium"        id="btn-rank">🏆 排行榜</button>
+  </div>
+</div>
+
+<!-- Content -->
+<div class="max-w-6xl mx-auto px-4 py-6">
+  <div id="tab-current"></div>
+  <div id="tab-all"     class="hidden"></div>
+  <div id="tab-rank"    class="hidden"></div>
+</div>
+
+<script>
+let S = null;
+let curTab = 'current';
+
+// ─── Helpers ──────────────────────────────────────────────
+function esc(s){ const d=document.createElement('div'); d.appendChild(document.createTextNode(String(s))); return d.innerHTML; }
+function badge(g){ return `<span class="text-xs font-bold px-1.5 py-0.5 rounded border badge-${g==='M'?'m':'f'}">${g==='M'?'男':'女'}</span>`; }
+function byId(id){ return S.players.find(p=>p.id===id); }
+
+// Clock
+function tickClock(){
+  const now=new Date();
+  document.getElementById('clock').textContent=
+    `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+}
+setInterval(tickClock, 1000); tickClock();
+
+// ─── Tab ──────────────────────────────────────────────────
+function showTab(t){
+  curTab=t;
+  ['current','all','rank'].forEach(x=>{
+    document.getElementById('tab-'+x).classList.toggle('hidden',x!==t);
+    const btn=document.getElementById('btn-'+x);
+    if(btn) btn.classList.toggle('active',x===t);
+  });
+  if(S) renderTab(t);
+}
+
+function renderTab(t){
+  if(t==='current') renderCurrent();
+  else if(t==='all') renderAll();
+  else if(t==='rank') renderRank();
+}
+
+// ─── Connection ───────────────────────────────────────────
+function setConn(ok){
+  const dot=document.getElementById('connDot'), txt=document.getElementById('connText');
+  dot.className=`w-2 h-2 rounded-full ${ok?'bg-green-500':'bg-red-500 pulse'}`;
+  txt.textContent=ok?'即時更新':'已斷線';
+  txt.className=ok?'text-green-400 text-xs':'text-red-400 text-xs';
+}
+
+function connect(){
+  const es=new EventSource('/api/events');
+  es.onmessage=e=>{ S=JSON.parse(e.data); setConn(true); renderTab(curTab); updateSubtitle(); };
+  es.onerror=()=>{ setConn(false); setTimeout(connect, 3000); };
+}
+
+function updateSubtitle(){
+  if(!S) return;
+  const last=S.rounds[S.rounds.length-1];
+  if(!last){ document.getElementById('subtitle').textContent='尚未開始'; return; }
+  const sm=S.settings.startTime.split(':').map(Number);
+  const startMin=sm[0]*60+sm[1];
+  const rStart=startMin+(last.id-1)*S.settings.dur;
+  const rEnd=rStart+S.settings.dur;
+  const fmt=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+  const status=last.matches.every(m=>m.done)?'已完成':'進行中';
+  document.getElementById('subtitle').textContent=`第 ${last.id} 輪 ${fmt(rStart)}–${fmt(rEnd)} ${status}`;
+}
+
+// ─── Render: Current round ────────────────────────────────
+function renderCurrent(){
+  const el=document.getElementById('tab-current');
+  if(!S||S.rounds.length===0){
+    el.innerHTML=`<div class="text-center py-24 text-slate-500">
+      <div class="text-6xl mb-6">🏸</div>
+      <div class="text-xl">等待管理員安排賽程…</div>
+    </div>`;
+    return;
+  }
+
+  const round=S.rounds[S.rounds.length-1];
+  const sm=S.settings.startTime.split(':').map(Number);
+  const startMin=sm[0]*60+sm[1];
+  const rStart=startMin+(round.id-1)*S.settings.dur;
+  const rEnd=rStart+S.settings.dur;
+  const fmt=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+  const allDone=round.matches.every(m=>m.done);
+
+  // Timeline dots
+  const endMin=S.settings.endTime.split(':').map(Number);
+  const endMinutes=endMin[0]*60+endMin[1];
+  const totalMins=endMinutes-startMin;
+  const maxRounds=totalMins>0?Math.floor(totalMins/S.settings.dur):S.rounds.length;
+
+  const dots=Array.from({length:maxRounds},(_,i)=>{
+    const done=i<S.rounds.length && S.rounds[i].matches.every(m=>m.done);
+    const active=i===S.rounds.length-1 && !done;
+    const future=i>=S.rounds.length;
+    return `<div class="flex-1 text-center" style="min-width:0">
+      <div class="h-3 rounded-full mb-1 ${active?'bg-blue-500':done?'bg-green-500':'bg-slate-700'}"></div>
+      <div class="text-xs truncate" style="font-size:10px;color:${active?'#93c5fd':done?'#86efac':'#475569'}">${fmt(startMin+i*S.settings.dur)}</div>
+    </div>`;
+  }).join('');
+
+  const courtCards=round.matches.map(m=>{
+    const t1=m.team1.map(byId).filter(Boolean), t2=m.team2.map(byId).filter(Boolean);
+    const tHtml=ps=>ps.map(p=>`<div class="flex items-center justify-center gap-1.5 my-0.5">${badge(p.gender)}<span class="font-semibold text-lg">${esc(p.name)}</span></div>`).join('');
+
+    if(m.done){
+      const w1=m.s1>m.s2,w2=m.s2>m.s1;
+      return `<div class="done-card rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-xs font-bold text-green-400 bg-green-400/10 px-3 py-1 rounded-full">✓ 場地 ${m.court}</span>
+          <span class="text-xs text-slate-500">已結束</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="flex-1 text-center">
+            ${tHtml(t1)}
+            <div class="text-5xl font-black mt-3 ${w1?'score-win':'score-lose'}">${m.s1}</div>
+            ${w1?'<div class="text-green-400 font-bold text-sm mt-1">🏆 勝利</div>':''}
+          </div>
+          <div class="text-slate-600 text-2xl font-light">:</div>
+          <div class="flex-1 text-center">
+            ${tHtml(t2)}
+            <div class="text-5xl font-black mt-3 ${w2?'score-win':'score-lose'}">${m.s2}</div>
+            ${w2?'<div class="text-green-400 font-bold text-sm mt-1">🏆 勝利</div>':''}
+          </div>
+        </div>
+      </div>`;
+    } else {
+      return `<div class="court-card rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-xs font-bold text-blue-400 bg-blue-400/10 px-3 py-1 rounded-full">🏸 場地 ${m.court}</span>
+          <span class="text-xs text-slate-500">進行中</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="flex-1 text-center">
+            ${tHtml(t1)}
+            <div class="text-5xl font-black mt-3 text-slate-600">—</div>
+          </div>
+          <div class="text-slate-600 text-2xl font-light">VS</div>
+          <div class="flex-1 text-center">
+            ${tHtml(t2)}
+            <div class="text-5xl font-black mt-3 text-slate-600">—</div>
+          </div>
+        </div>
+      </div>`;
+    }
+  }).join('');
+
+  const sitHtml=round.sitOut.length>0
+    ?`<div class="mt-5 p-4 rounded-2xl" style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.2)">
+        <div class="text-xs text-amber-400 font-semibold mb-2">⏸ 本輪休息</div>
+        <div class="flex flex-wrap gap-2">
+          ${round.sitOut.map(id=>{ const p=byId(id); return p?`<span class="inline-flex items-center gap-1.5 bg-amber-400/10 text-amber-300 text-sm px-3 py-1.5 rounded-full">${badge(p.gender)}${esc(p.name)}</span>`:''; }).join('')}
+        </div>
+      </div>`
+    :'<div class="mt-4 text-center text-slate-500 text-sm">全員上場！</div>';
+
+  el.innerHTML=`
+    <!-- Round header -->
+    <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+      <div>
+        <h2 class="text-3xl font-black">第 ${round.id} 輪</h2>
+        <div class="text-slate-400 mt-1">⏰ ${fmt(rStart)} – ${fmt(rEnd)} · ${S.settings.dur} 分鐘 / 輪</div>
+      </div>
+      <span class="px-4 py-2 rounded-full text-sm font-bold ${allDone?'bg-green-500/20 text-green-400':'bg-blue-500/20 text-blue-400'}">
+        ${allDone?'✓ 本輪已完成':'⚡ 進行中'}
+      </span>
+    </div>
+
+    <!-- Timeline -->
+    ${maxRounds>1?`<div class="mb-6 p-3 rounded-xl" style="background:rgba(255,255,255,0.04)">
+      <div class="flex gap-1">${dots}</div>
+    </div>`:''}
+
+    <!-- Courts -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+      ${courtCards}
+    </div>
+    ${sitHtml}
+    ${allDone?`<div class="mt-6 text-center p-5 rounded-2xl" style="background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2)">
+      <div class="text-indigo-400 font-semibold">等待安排下一輪…</div>
+    </div>`:''}
+  `;
+}
+
+// ─── Render: All rounds ───────────────────────────────────
+function renderAll(){
+  const el=document.getElementById('tab-all');
+  if(!S||S.rounds.length===0){ el.innerHTML=`<div class="text-center py-20 text-slate-500">尚無記錄</div>`; return; }
+  const sm=S.settings.startTime.split(':').map(Number);
+  const startMin=sm[0]*60+sm[1];
+  const fmt=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+
+  el.innerHTML=[...S.rounds].reverse().map(round=>{
+    const rStart=startMin+(round.id-1)*S.settings.dur;
+    const rEnd=rStart+S.settings.dur;
+    const allDone=round.matches.every(m=>m.done);
+
+    const rows=round.matches.map(m=>{
+      const t1=m.team1.map(byId).filter(Boolean), t2=m.team2.map(byId).filter(Boolean);
+      const names=ps=>ps.map(p=>`<span class="inline-flex items-center gap-1">${badge(p.gender)}<b>${esc(p.name)}</b></span>`).join('<span class="text-slate-600 mx-1">+</span>');
+      if(m.done){
+        const w1=m.s1>m.s2,w2=m.s2>m.s1;
+        return `<div class="flex items-center gap-3 py-3 px-4 rounded-xl" style="background:rgba(255,255,255,0.04)">
+          <span class="text-xs text-slate-500 w-12 shrink-0">場地${m.court}</span>
+          <div class="flex-1 text-sm">${names(t1)}</div>
+          <div class="text-center w-16 font-black ${w1?'text-green-400':'text-slate-500'}">${m.s1}</div>
+          <div class="text-slate-600">:</div>
+          <div class="text-center w-16 font-black ${w2?'text-green-400':'text-slate-500'}">${m.s2}</div>
+          <div class="flex-1 text-sm text-right">${names(t2)}</div>
+        </div>`;
+      } else {
+        return `<div class="flex items-center gap-3 py-3 px-4 rounded-xl" style="background:rgba(255,255,255,0.04)">
+          <span class="text-xs text-slate-500 w-12 shrink-0">場地${m.court}</span>
+          <div class="flex-1 text-sm">${names(t1)}</div>
+          <div class="text-slate-600 w-36 text-center text-xs">未記分</div>
+          <div class="flex-1 text-sm text-right">${names(t2)}</div>
+        </div>`;
+      }
+    }).join('');
+
+    const sit=round.sitOut.length>0
+      ?`<div class="mt-2 text-xs text-amber-400/70 px-4">休息：${round.sitOut.map(id=>{ const p=byId(id); return p?esc(p.name):''; }).filter(Boolean).join('・')}</div>`
+      :'';
+
+    return `<div class="mb-6 rounded-2xl overflow-hidden" style="border:1px solid rgba(255,255,255,0.08)">
+      <div class="flex items-center justify-between px-4 py-3" style="background:rgba(255,255,255,0.06)">
+        <div class="font-bold">第 ${round.id} 輪</div>
+        <div class="text-sm text-slate-400">⏰ ${fmt(rStart)} – ${fmt(rEnd)}</div>
+        <span class="text-xs px-2 py-1 rounded-full ${allDone?'bg-green-500/20 text-green-400':'bg-blue-500/20 text-blue-400'}">${allDone?'完成':'進行中'}</span>
+      </div>
+      <div class="p-3 space-y-2">${rows}</div>
+      ${sit}
+    </div>`;
+  }).join('');
+}
+
+// ─── Render: Rankings ─────────────────────────────────────
+function renderRank(){
+  const el=document.getElementById('tab-rank');
+  if(!S){ el.innerHTML=''; return; }
+  const done=S.rounds.reduce((s,r)=>s+r.matches.filter(m=>m.done).length,0);
+  if(done===0){ el.innerHTML=`<div class="text-center py-20 text-slate-500">尚無比賽記錄</div>`; return; }
+
+  const sorted=[...S.players]
+    .filter(p=>p.gp>0||p.played>0)
+    .sort((a,b)=>{ if(b.wins!==a.wins) return b.wins-a.wins; const da=a.pf-a.pa,db=b.pf-b.pa; return db!==da?db-da:b.pf-a.pf; });
+  const medals=['🥇','🥈','🥉'];
+
+  el.innerHTML=`<h2 class="text-2xl font-black mb-6">排行榜</h2>
+<div class="space-y-2">
+  ${sorted.map((p,i)=>{
+    const wr=p.gp>0?Math.round(p.wins/p.gp*100):0, diff=p.pf-p.pa;
+    const topStyle=i===0?'background:linear-gradient(135deg,rgba(250,204,21,0.12),rgba(251,146,60,0.08));border:1px solid rgba(250,204,21,0.2)':'background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)';
+    return `<div class="flex items-center gap-4 px-5 py-4 rounded-2xl" style="${topStyle}">
+      <div class="text-2xl w-10 text-center">${medals[i]||`<span class="text-slate-500 font-bold">${i+1}</span>`}</div>
+      <div class="flex items-center gap-2 flex-1 min-w-0">
+        ${badge(p.gender)}
+        <span class="font-bold text-lg truncate">${esc(p.name)}</span>
+      </div>
+      <div class="text-right space-y-0.5">
+        <div class="font-black text-xl text-green-400">${p.wins} 勝</div>
+        <div class="text-xs text-slate-400">${p.losses} 負 · 勝率 ${wr}%</div>
+      </div>
+      <div class="text-right hidden sm:block">
+        <div class="font-bold ${diff>=0?'text-green-400':'text-red-400'}">${diff>0?'+':''}${diff}</div>
+        <div class="text-xs text-slate-500">淨分</div>
+      </div>
+      <div class="text-right hidden sm:block">
+        <div class="text-slate-300 text-sm">${p.played}場</div>
+        <div class="text-xs text-slate-500">${p.sitOut}休</div>
+      </div>
+    </div>`;
+  }).join('')}
+</div>
+
+<div class="mt-8 p-4 rounded-2xl" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">
+  <div class="text-sm font-medium text-slate-400 mb-3">上場統計</div>
+  <div class="flex flex-wrap gap-2">
+    ${[...S.players].sort((a,b)=>b.played-a.played).map(p=>`
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs" style="background:rgba(255,255,255,0.06)">
+        ${badge(p.gender)}<span class="font-medium">${esc(p.name)}</span>
+        <span class="text-slate-500">${p.played}↑${p.sitOut}↓</span>
+      </span>`).join('')}
+  </div>
+</div>`;
+}
+
+// ─── Start ────────────────────────────────────────────────
+connect();
+</script>
+</body>
+</html>
