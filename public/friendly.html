@@ -211,8 +211,8 @@ const MATCHES = [
 ].map(([id,s,c,a,b,g])=>({id,slot:s,court:c,a,b,g,cat:GROUPS[g].cat}));
 // Finals fill from standings
 const FINALS = [
-  {id:'F1',slot:6,court:1,cat:'MX',a:['MXA',1],b:['MXB',1],title:'混雙決賽'},
-  {id:'F2',slot:6,court:2,cat:'MD',a:['MDA',1],b:['MDB',1],title:'男雙決賽'},
+  {id:'F1',slot:6,court:1,cat:'MX',a:['MX',1],b:['MX',2],title:'混雙決賽'},
+  {id:'F2',slot:6,court:2,cat:'MD',a:['MD',1],b:['MD',2],title:'男雙決賽'},
   {id:'F3',slot:6,court:3,cat:'WD',a:['WD',1],b:['WD',2],title:'女雙決賽'},
 ];
 
@@ -234,30 +234,23 @@ function result(id){
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,3500); }
 
 // ── Standings ─────────────────────────────
-function standings(g){
-  const rows = Object.keys(TEAMS).filter(t=>TEAMS[t].g===g).map(t=>({t,pl:0,w:0,l:0,pf:0,pa:0}));
+// Finalists: every team in the category ranked by wins, then point difference, then points scored
+function categoryRank(cat){
+  const rows = Object.keys(TEAMS).filter(t=>TEAMS[t].cat===cat).map(t=>({t,w:0,pf:0,pa:0}));
   const by = Object.fromEntries(rows.map(r=>[r.t,r]));
-  const ms = MATCHES.filter(m=>m.g===g);
+  const ms = MATCHES.filter(m=>m.cat===cat);
   let played = 0;
   for(const m of ms){
     const r = result(m.id); if(!r) continue; played++;
     const A=by[m.a], B=by[m.b];
-    A.pl++; B.pl++; A.pf+=r.s1; A.pa+=r.s2; B.pf+=r.s2; B.pa+=r.s1;
-    if(r.aWon){A.w++;B.l++;} else {B.w++;A.l++;}
+    A.pf+=r.s1; A.pa+=r.s2; B.pf+=r.s2; B.pa+=r.s1;
+    if(r.aWon) A.w++; else B.w++;
   }
-  const h2h = (x,y) => { const m = ms.find(m=>(m.a===x&&m.b===y)||(m.a===y&&m.b===x)); const r=m&&result(m.id); if(!r) return 0; const xWon = (m.a===x)===r.aWon; return xWon?-1:1; };
-  rows.sort((x,y)=>{
-    if(y.w!==x.w) return y.w-x.w;
-    const tied = rows.filter(r=>r.w===x.w);
-    if(tied.length===2){ const h=h2h(x.t,y.t); if(h) return h; }
-    const dx=x.pf-x.pa, dy=y.pf-y.pa; if(dy!==dx) return dy-dx;
-    if(y.pf!==x.pf) return y.pf-x.pf;
-    return x.t.localeCompare(y.t);
-  });
-  return {rows, played, total: ms.length, done: played===ms.length};
+  rows.sort((x,y)=> (y.w-x.w) || ((y.pf-y.pa)-(x.pf-x.pa)) || (y.pf-x.pf) || x.t.localeCompare(y.t));
+  return {rows, done: played===ms.length};
 }
-function finalTeam([g,rank]){
-  const s = standings(g);
+function finalTeam([cat,rank]){
+  const s = categoryRank(cat);
   return s.done ? s.rows[rank-1].t : null;
 }
 
@@ -286,6 +279,7 @@ function renderSchedule(){
     h += `<div class="slot" id="slot-${i}"><div class="t"><div class="s">${s}</div><div class="e">– ${e}</div><div class="lbl">${i===6?'決賽':'第 '+(i+1)+' 輪'}</div></div>
       <div class="courts">${ms.map(m=>matchCard(m,i===6)).join('')}</div></div>`;
   });
+  h += `<div class="note-row"><span class="t">決賽人選</span>同項目所有隊伍比勝場數，勝場相同比淨勝分（得分－失分），再相同比總得分，前兩名進決賽。</div>`;
   $('#schedule').innerHTML = h;
   [...MATCHES, ...FINALS].forEach(patchMatch);
 }
@@ -293,8 +287,8 @@ function patchMatch(m){
   const isFinal = m.id[0]==='F';
   const ta = isFinal ? finalTeam(m.a) : m.a, tb = isFinal ? finalTeam(m.b) : m.b;
   const label = (t, src) => t
-    ? `${esc(teamName(t))}<small>${t}${isFinal?' ・ '+GROUPS[src[0]].name+'第 '+src[1]+' 名':''}</small>`
-    : `${GROUPS[src[0]].name}第 ${src[1]} 名<small>小組賽結束後產生</small>`;
+    ? `${esc(teamName(t))}<small>${t}${isFinal?' ・ '+CAT[src[0]]+'第 '+src[1]+' 名':''}</small>`
+    : `${CAT[src[0]]}第 ${src[1]} 名<small>${CAT[src[0]]}比賽全部結束後產生</small>`;
   const na = $(`#n-${m.id}-a`), nb = $(`#n-${m.id}-b`);
   na.innerHTML = label(ta, m.a); nb.innerHTML = label(tb, m.b);
   na.classList.toggle('tbd',!ta); nb.classList.toggle('tbd',!tb);
