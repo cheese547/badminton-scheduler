@@ -165,7 +165,7 @@ td.pts{font-weight:900;font-size:15px}
   </section>
   <section id="view-standings" hidden>
     <div class="groups" id="standings"></div>
-    <p class="rules">積分：勝一場得 1 分。排名依序比較：積分 → 兩隊同分時比勝負關係 → 淨分（得分－失分）→ 總得分。混雙、男雙由 A、B 組第 1 名進決賽；女雙由小組第 1、2 名進決賽。比分輸入完成（雙方皆有分數且不同分）才列入計算。</p>
+    <p class="rules">排名依序比較：勝場數 → 兩隊勝場相同時比勝負關係 → 淨分（得分－失分）→ 總得分。混雙、男雙由 A、B 組第 1 名進決賽；女雙由小組第 1、2 名進決賽。比分輸入完成（雙方皆有分數且不同分）才列入計算。</p>
   </section>
   <section id="view-roster" hidden>
     <div class="roster" id="roster"></div>
@@ -332,8 +332,8 @@ function renderStandings(){
   $('#standings').innerHTML = Object.entries(GROUPS).map(([g,info])=>{
     const s = standings(g), q = g==='WD' ? 2 : 1;
     return `<div class="gcard"><h3><span class="chip c-${info.cat}">${CAT[info.cat]}</span>${info.name}<span class="prog">已賽 ${s.played} / ${s.total}${s.done?' ・ 確定':''}</span></h3>
-      <div class="tbl"><table><thead><tr><th>#</th><th style="text-align:left">隊伍</th><th>賽</th><th>勝</th><th>負</th><th>得分</th><th>失分</th><th>淨分</th><th>積分</th></tr></thead><tbody>
-      ${s.rows.map((r,i)=>{const d=r.pf-r.pa; return `<tr class="${i<q?'q':''}"><td class="rank">${i+1}</td><td class="team">${esc(teamName(r.t))}</td><td>${r.pl}</td><td>${r.w}</td><td>${r.l}</td><td>${r.pf}</td><td>${r.pa}</td><td class="${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${d}</td><td class="pts">${r.w}</td></tr>`}).join('')}
+      <div class="tbl"><table><thead><tr><th>#</th><th style="text-align:left">隊伍</th><th>賽</th><th>勝</th><th>負</th><th>得分</th><th>失分</th><th>淨分</th></tr></thead><tbody>
+      ${s.rows.map((r,i)=>{const d=r.pf-r.pa; return `<tr class="${i<q?'q':''}"><td class="rank">${i+1}</td><td class="team">${esc(teamName(r.t))}</td><td>${r.pl}</td><td>${r.w}</td><td>${r.l}</td><td>${r.pf}</td><td>${r.pa}</td><td class="${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${d}</td></tr>`}).join('')}
       </tbody></table></div></div>`;
   }).join('');
 }
