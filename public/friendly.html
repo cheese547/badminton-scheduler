@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>羽球友誼賽賽程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: sticky scoreboard header + tabbed body; schedule is a time rail with court cards per slot, like a referee's sheet. */
+:root{
+  --bg:#f2f5f1; --surface:#ffffff; --surface-2:#e8eee7; --line:#d3ddd2;
+  --fg:#16211a; --muted:#5d6b61; --court:#1f6b45; --court-ink:#ffffff; --court-soft:#dcebe1;
+  --mx:#b4631a; --mx-soft:#f6e6d6; --md:#2558a8; --md-soft:#dde7f6; --wd:#b3356b; --wd-soft:#f6dde8;
+  --win:#1f7a46; --live:#d9480f; --live-soft:#fde4d6;
+  --display:"Barlow Condensed","Noto Sans TC",system-ui,sans-serif;
+  --body:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1712; --surface:#17221b; --surface-2:#1e2b23; --line:#2c3b31;
+  --fg:#e7efe9; --muted:#97a89c; --court:#3fa46f; --court-ink:#07140c; --court-soft:#1d3427;
+  --mx:#f0a35e; --mx-soft:#3a2a1a; --md:#86aef0; --md-soft:#1c2a42; --wd:#f08ab5; --wd-soft:#3b1f2c;
+  --win:#5fd08f; --live:#ff8a4c; --live-soft:#3d2416; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1712; --surface:#17221b; --surface-2:#1e2b23; --line:#2c3b31;
+  --fg:#e7efe9; --muted:#97a89c; --court:#3fa46f; --court-ink:#07140c; --court-soft:#1d3427;
+  --mx:#f0a35e; --mx-soft:#3a2a1a; --md:#86aef0; --md-soft:#1c2a42; --wd:#f08ab5; --wd-soft:#3b1f2c;
+  --win:#5fd08f; --live:#ff8a4c; --live-soft:#3d2416; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:16px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--court);color:var(--court-ink)}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:20px;font-weight:900;letter-spacing:.02em;text-wrap:balance}
+.brand .sub{font-size:12.5px;opacity:.85}
+.clock{font-family:var(--display);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1;text-align:right}
+.sync{font-size:11.5px;opacity:.85;display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.6}
+.sync.ok .dot{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent)}
+nav.tabs{display:flex;gap:4px}
+nav.tabs button{flex:1;border:0;background:transparent;color:inherit;opacity:.7;font:inherit;font-weight:700;padding:10px 8px;border-bottom:3px solid transparent;cursor:pointer}
+nav.tabs button[aria-selected="true"]{opacity:1;border-bottom-color:var(--court-ink)}
+nav.tabs button:focus-visible{outline:2px solid var(--court-ink);outline-offset:-2px}
+main{padding-block:20px 48px}
+.venue{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:12px 14px;margin-bottom:12px;border-radius:10px;background:var(--court-soft);color:var(--fg)}
+.venue .pin{width:30px;height:30px;flex:none;border-radius:50%;background:var(--court);color:var(--court-ink);display:grid;place-items:center}
+.venue .pin svg{width:16px;height:16px;fill:currentColor}
+.venue .lbl{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.venue .name{font-weight:900;font-size:16px}
+.venue .info{flex:1 1 180px;min-width:0}
+.venue a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:var(--court);color:var(--court-ink);font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
+.venue a:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.now{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);margin-bottom:18px}
+.now b{font-family:var(--display);font-size:20px;font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.c-MX{background:var(--mx-soft);color:var(--mx)} .c-MD{background:var(--md-soft);color:var(--md)} .c-WD{background:var(--wd-soft);color:var(--wd)}
+.c-live{background:var(--live-soft);color:var(--live)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.tools input[type=search]{flex:1 1 220px;min-width:0;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit}
+.filter{display:flex;gap:6px;flex-wrap:wrap}
+.filter button{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.phase{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--fg)}
+.phase h2{margin:0;font-size:16px;font-weight:900}
+.phase span{color:var(--muted);font-size:13px}
+.note-row{display:flex;gap:14px;align-items:center;padding:8px 0;color:var(--muted);font-size:13.5px}
+.note-row .t{font-family:var(--display);font-size:17px;font-weight:600;width:96px;flex:none;font-variant-numeric:tabular-nums}
+.slot{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.slot .t{font-family:var(--display);font-variant-numeric:tabular-nums}
+.slot .t .s{font-size:24px;font-weight:700;line-height:1}
+.slot .t .e{font-size:15px;color:var(--muted)}
+.slot .t .lbl{font-size:12px;color:var(--muted);font-family:var(--body);margin-top:4px}
+.slot.is-live .t .s{color:var(--live)}
+.courts{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px;min-width:0}
+.match{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;min-width:0}
+.match.hl{outline:2px solid var(--live);outline-offset:1px}
+.match.dim{opacity:.35}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.court-no{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.06em;color:var(--muted)}
+.side{display:grid;grid-template-columns:1fr 58px;gap:8px;align-items:center}
+.names{font-weight:700;font-size:14.5px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.names small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.side.won .names{color:var(--win)}
+.side.won .names::after{content:" ✓";}
+.score{width:58px;height:40px;text-align:center;font-family:var(--display);font-size:24px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.score::-webkit-outer-spin-button,.score::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.score:focus-visible{outline:2px solid var(--court);outline-offset:1px}
+.score:disabled{opacity:.7}
+.side.won .score{border-color:var(--win);color:var(--win)}
+.vs{height:1px;background:var(--line)}
+.final .names.tbd{color:var(--muted);font-weight:500}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr));gap:16px}
+.gcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.gcard h3{margin:0 0 10px;font-size:16px;display:flex;gap:8px;align-items:center}
+.gcard h3 .prog{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:700}
+td.team{text-align:left;white-space:normal;font-weight:700;min-width:120px}
+td.rank{font-family:var(--display);font-size:18px;font-weight:700;width:30px}
+tr.q td.rank{color:var(--court)}
+td.pts{font-weight:900;font-size:15px}
+.pos{color:var(--win)} .neg{color:var(--live)}
+.rules{color:var(--muted);font-size:13px;margin-top:16px;max-width:65ch}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.roster ul{list-style:none;margin:0;padding:0}
+.roster li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.roster li .id{font-family:var(--display);font-weight:700;color:var(--muted);width:40px;flex:none}
+.roster li .who{font-weight:700;flex:1;min-width:0}
+.tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.tag.org{background:var(--court-soft);color:var(--court)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:13.5px;max-width:calc(100% - 32px)}
+@media (max-width:560px){
+  .slot{grid-template-columns:1fr;gap:8px}
+  .slot .t{display:flex;gap:8px;align-items:baseline}
+  .slot .t .lbl{margin:0}
+  .clock{font-size:22px}
+}
+@media (prefers-reduced-motion:no-preference){.match{transition:opacity .2s}}
+</style>
+
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">
+        <h1>羽球友誼賽</h1>
+        <div class="sub">2026/12/27（日）15:00–17:00 ・ 新店國民運動中心</div>
+      </div>
+      <div>
+        <div class="clock" id="clock">--:--</div>
+        <div class="sync" id="sync"><span class="dot"></span><span id="syncText">連線中…</span></div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-schedule" aria-selected="true" data-tab="schedule">賽程・計分</button>
+      <button role="tab" id="tab-standings" aria-selected="false" data-tab="standings">小組積分</button>
+      <button role="tab" id="tab-roster" aria-selected="false" data-tab="roster">隊伍名單</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="venue">
+    <span class="pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span>
+    <div class="info"><div class="lbl">比賽時間</div><div class="name">2026/12/27（日）15:00–17:00</div></div>
+    <div class="info"><div class="lbl">比賽地點</div><div class="name">新店國民運動中心</div></div>
+    <a href="https://maps.app.goo.gl/LZKGjcgQ1PL8VLXJ6" target="_blank" rel="noopener">在 Google 地圖開啟 ↗</a>
+  </div>
+  <section id="view-schedule">
+    <div class="now" id="nowBar"></div>
+    <div class="tools">
+      <input type="search" id="q" placeholder="輸入姓名，找自己的比賽" aria-label="搜尋選手">
+      <div class="filter" id="filter">
+        <button data-f="ALL" aria-pressed="true">全部</button>
+        <button data-f="MX" aria-pressed="false">混雙</button>
+        <button data-f="MD" aria-pressed="false">男雙</button>
+        <button data-f="WD" aria-pressed="false">女雙</button>
+      </div>
+    </div>
+    <div id="schedule"></div>
+  </section>
+  <section id="view-standings" hidden>
+    <div class="groups" id="standings"></div>
+    <p class="rules">積分：勝一場得 1 分。排名依序比較：積分 → 兩隊同分時比勝負關係 → 淨分（得分－失分）→ 總得分。混雙、男雙由 A、B 組第 1 名進決賽；女雙由小組第 1、2 名進決賽。比分輸入完成（雙方皆有分數且不同分）才列入計算。</p>
+  </section>
+  <section id="view-roster" hidden>
+    <div class="roster" id="roster"></div>
+    <p class="rules">「主辦配對」為單人報名、由主辦依報名表配成的隊伍。</p>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const CAT = {MX:'混雙', MD:'男雙', WD:'女雙'};
+const TEAMS = {
+  MX1:{cat:'MX',g:'MXA',p:['李鎮宇','陳加莉']},
+  MX2:{cat:'MX',g:'MXA',p:['賴恩得','陳佳美']},
+  MX3:{cat:'MX',g:'MXA',p:['林安琪','林樂祈']},
+  MX4:{cat:'MX',g:'MXA',p:['周柔謙','楊昇']},
+  MX5:{cat:'MX',g:'MXB',p:['許潔敬','梁華恩']},
+  MX6:{cat:'MX',g:'MXB',p:['蔡長祐','呂佳臻']},
+  MX7:{cat:'MX',g:'MXB',p:['曹予寬','蔡佑瑄']},
+  MX8:{cat:'MX',g:'MXB',p:['林謙和','高亘'],org:1},
+  MD1:{cat:'MD',g:'MDA',p:['潘強尼','林新造'],org:1},
+  MD2:{cat:'MD',g:'MDA',p:['藍禹傑','楊理皓'],org:1},
+  MD3:{cat:'MD',g:'MDA',p:['李勤毅','許少凡'],org:1},
+  MD4:{cat:'MD',g:'MDB',p:['張芳銘','光遠'],org:1},
+  MD5:{cat:'MD',g:'MDB',p:['邱之永','聶永恩'],org:1},
+  MD6:{cat:'MD',g:'MDB',p:['陳柏安','張旭宏'],org:1},
+  WD1:{cat:'WD',g:'WD',p:['周庭瑀','詩文']},
+  WD2:{cat:'WD',g:'WD',p:['李念昀','彥樺']},
+  WD3:{cat:'WD',g:'WD',p:['林詩蘋','Momo'],org:1},
+};
+const GROUPS = {
+  MXA:{cat:'MX',name:'混雙 A 組'}, MXB:{cat:'MX',name:'混雙 B 組'},
+  MDA:{cat:'MD',name:'男雙 A 組'}, MDB:{cat:'MD',name:'男雙 B 組'},
+  WD:{cat:'WD',name:'女雙'},
+};
+// slot: [start, end, courts, phase]
+const SLOTS = [
+  ['15:10','15:25',4,1],['15:25','15:40',4,1],['15:40','15:55',4,1],
+  ['16:00','16:15',3,2],['16:15','16:30',3,2],['16:30','16:45',3,2],['16:45','17:00',3,2],
+];
+// [id, slotIndex, court, teamA, teamB, group]
+const MATCHES = [
+  ['M01',0,1,'MX5','MX7','MXB'],['M02',0,2,'MX6','MX8','MXB'],['M03',0,3,'MD4','MD6','MDB'],['M04',0,4,'WD1','WD2','WD'],
+  ['M05',1,1,'MX1','MX2','MXA'],['M06',1,2,'MX3','MX4','MXA'],['M07',1,3,'MD2','MD3','MDA'],['M08',1,4,'WD2','WD3','WD'],
+  ['M09',2,1,'MX5','MX6','MXB'],['M10',2,2,'MX7','MX8','MXB'],['M11',2,3,'MD4','MD5','MDB'],['M12',2,4,'WD1','WD3','WD'],
+  ['M13',3,1,'MX1','MX3','MXA'],['M14',3,2,'MX2','MX4','MXA'],['M15',3,3,'MD1','MD3','MDA'],
+  ['M16',4,1,'MX5','MX8','MXB'],['M17',4,2,'MX6','MX7','MXB'],['M18',4,3,'MD5','MD6','MDB'],
+  ['M19',5,1,'MX1','MX4','MXA'],['M20',5,2,'MX2','MX3','MXA'],['M21',5,3,'MD1','MD2','MDA'],
+].map(([id,s,c,a,b,g])=>({id,slot:s,court:c,a,b,g,cat:GROUPS[g].cat}));
+// Finals fill from standings
+const FINALS = [
+  {id:'F1',slot:6,court:1,cat:'MX',a:['MXA',1],b:['MXB',1],title:'混雙決賽'},
+  {id:'F2',slot:6,court:2,cat:'MD',a:['MDA',1],b:['MDB',1],title:'男雙決賽'},
+  {id:'F3',slot:6,court:3,cat:'WD',a:['WD',1],b:['WD',2],title:'女雙決賽'},
+];
+
+// Courts: C–F until 16:00, then C is returned and D–F remain
+const courtName = m => (m.slot < 3 ? 'CDEF' : 'DEF')[m.court-1];
+const scores = {};          // id -> {s1,s2}
+let canWrite = true, filterCat = 'ALL', query = '';
+const $ = s => document.querySelector(s);
+const toMin = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
+const nowMin = () => { const d=new Date(); return d.getHours()*60+d.getMinutes()+d.getSeconds()/60; };
+const teamName = id => TEAMS[id].p.join(' / ');
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function result(id){
+  const r = scores[id]; if(!r) return null;
+  const s1 = r.s1, s2 = r.s2;
+  if(!Number.isFinite(s1) || !Number.isFinite(s2) || s1===s2) return null;
+  return {s1, s2, aWon: s1>s2};
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,3500); }
+
+// ── Standings ─────────────────────────────
+function standings(g){
+  const rows = Object.keys(TEAMS).filter(t=>TEAMS[t].g===g).map(t=>({t,pl:0,w:0,l:0,pf:0,pa:0}));
+  const by = Object.fromEntries(rows.map(r=>[r.t,r]));
+  const ms = MATCHES.filter(m=>m.g===g);
+  let played = 0;
+  for(const m of ms){
+    const r = result(m.id); if(!r) continue; played++;
+    const A=by[m.a], B=by[m.b];
+    A.pl++; B.pl++; A.pf+=r.s1; A.pa+=r.s2; B.pf+=r.s2; B.pa+=r.s1;
+    if(r.aWon){A.w++;B.l++;} else {B.w++;A.l++;}
+  }
+  const h2h = (x,y) => { const m = ms.find(m=>(m.a===x&&m.b===y)||(m.a===y&&m.b===x)); const r=m&&result(m.id); if(!r) return 0; const xWon = (m.a===x)===r.aWon; return xWon?-1:1; };
+  rows.sort((x,y)=>{
+    if(y.w!==x.w) return y.w-x.w;
+    const tied = rows.filter(r=>r.w===x.w);
+    if(tied.length===2){ const h=h2h(x.t,y.t); if(h) return h; }
+    const dx=x.pf-x.pa, dy=y.pf-y.pa; if(dy!==dx) return dy-dx;
+    if(y.pf!==x.pf) return y.pf-x.pf;
+    return x.t.localeCompare(y.t);
+  });
+  return {rows, played, total: ms.length, done: played===ms.length};
+}
+function finalTeam([g,rank]){
+  const s = standings(g);
+  return s.done ? s.rows[rank-1].t : null;
+}
+
+// ── Schedule render (once), then patch ───────
+function sideHTML(m, side){
+  const sid = `${m.id}-${side}`;
+  return `<div class="side" data-side="${side}">
+    <div class="names" id="n-${sid}"></div>
+    <input class="score" id="s-${sid}" type="number" inputmode="numeric" min="0" max="30" data-m="${m.id}" data-k="${side==='a'?'s1':'s2'}" aria-label="${m.id} 比分">
+  </div>`;
+}
+function matchCard(m, isFinal){
+  return `<article class="match${isFinal?' final':''}" id="card-${m.id}" data-cat="${m.cat}">
+    <div class="mhead"><span class="court-no">${courtName(m)} 場</span>
+      <span class="chip c-${m.cat}">${isFinal?m.title:GROUPS[m.g].name}</span></div>
+    ${sideHTML(m,'a')}<div class="vs"></div>${sideHTML(m,'b')}
+  </article>`;
+}
+function renderSchedule(){
+  let h = `<div class="phase"><h2>第一階段</h2><span>15:00–16:00 ・ 4 面場地（C、D、E、F 場）</span></div>
+    <div class="note-row"><span class="t">15:00</span>報到、熱身（10 分鐘緩衝）</div>`;
+  SLOTS.forEach(([s,e,c,ph],i)=>{
+    if(i===3) h += `<div class="note-row"><span class="t">15:55</span>換場休息，16:00 起 C 場收回</div>
+      <div class="phase"><h2>第二階段</h2><span>16:00–17:00 ・ 3 面場地（D、E、F 場）</span></div>`;
+    const ms = i===6 ? FINALS : MATCHES.filter(m=>m.slot===i);
+    h += `<div class="slot" id="slot-${i}"><div class="t"><div class="s">${s}</div><div class="e">– ${e}</div><div class="lbl">${i===6?'決賽':'第 '+(i+1)+' 輪'}</div></div>
+      <div class="courts">${ms.map(m=>matchCard(m,i===6)).join('')}</div></div>`;
+  });
+  $('#schedule').innerHTML = h;
+  [...MATCHES, ...FINALS].forEach(patchMatch);
+}
+function patchMatch(m){
+  const isFinal = m.id[0]==='F';
+  const ta = isFinal ? finalTeam(m.a) : m.a, tb = isFinal ? finalTeam(m.b) : m.b;
+  const label = (t, src) => t
+    ? `${esc(teamName(t))}<small>${t}${isFinal?' ・ '+GROUPS[src[0]].name+'第 '+src[1]+' 名':''}</small>`
+    : `${GROUPS[src[0]].name}第 ${src[1]} 名<small>小組賽結束後產生</small>`;
+  const na = $(`#n-${m.id}-a`), nb = $(`#n-${m.id}-b`);
+  na.innerHTML = label(ta, m.a); nb.innerHTML = label(tb, m.b);
+  na.classList.toggle('tbd',!ta); nb.classList.toggle('tbd',!tb);
+  const r = scores[m.id] || {};
+  for(const [side,k] of [['a','s1'],['b','s2']]){
+    const inp = $(`#s-${m.id}-${side}`);
+    if(document.activeElement!==inp && !pending[m.id]) inp.value = Number.isFinite(r[k]) ? r[k] : '';
+    inp.disabled = !canWrite || (isFinal && !(ta && tb));
+  }
+  const res = result(m.id);
+  const card = $(`#card-${m.id}`);
+  card.querySelector('[data-side="a"]').classList.toggle('won', !!res && res.aWon);
+  card.querySelector('[data-side="b"]').classList.toggle('won', !!res && !res.aWon);
+  card.dataset.names = [ta,tb].filter(Boolean).map(t=>TEAMS[t].p.join(' ')).join(' ');
+  applyFilter(card);
+}
+function applyFilter(card){
+  const catOk = filterCat==='ALL' || card.dataset.cat===filterCat;
+  const qOk = !query || (card.dataset.names||'').toLowerCase().includes(query);
+  card.classList.toggle('dim', !(catOk && qOk));
+  card.classList.toggle('hl', !!query && qOk && catOk);
+}
+function refreshAll(){
+  [...MATCHES, ...FINALS].forEach(patchMatch);
+  renderStandings();
+}
+
+// ── Standings / roster render ────────────
+function renderStandings(){
+  $('#standings').innerHTML = Object.entries(GROUPS).map(([g,info])=>{
+    const s = standings(g), q = g==='WD' ? 2 : 1;
+    return `<div class="gcard"><h3><span class="chip c-${info.cat}">${CAT[info.cat]}</span>${info.name}<span class="prog">已賽 ${s.played} / ${s.total}${s.done?' ・ 確定':''}</span></h3>
+      <div class="tbl"><table><thead><tr><th>#</th><th style="text-align:left">隊伍</th><th>賽</th><th>勝</th><th>負</th><th>得分</th><th>失分</th><th>淨分</th><th>積分</th></tr></thead><tbody>
+      ${s.rows.map((r,i)=>{const d=r.pf-r.pa; return `<tr class="${i<q?'q':''}"><td class="rank">${i+1}</td><td class="team">${esc(teamName(r.t))}</td><td>${r.pl}</td><td>${r.w}</td><td>${r.l}</td><td>${r.pf}</td><td>${r.pa}</td><td class="${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${d}</td><td class="pts">${r.w}</td></tr>`}).join('')}
+      </tbody></table></div></div>`;
+  }).join('');
+}
+function renderRoster(){
+  $('#roster').innerHTML = ['MX','MD','WD'].map(cat=>{
+    const ts = Object.entries(TEAMS).filter(([,t])=>t.cat===cat);
+    return `<div class="gcard"><h3><span class="chip c-${cat}">${CAT[cat]}</span>${ts.length} 隊</h3><ul>
+      ${ts.map(([id,t])=>`<li><span class="id">${id}</span><span class="who">${esc(t.p.join(' / '))}</span><span class="tag">${GROUPS[t.g].name.replace(/^\S+ /,'')}</span>${t.org?'<span class="tag org">主辦配對</span>':''}</li>`).join('')}
+    </ul></div>`;
+  }).join('');
+}
+
+// ── Now bar ──────────────────────────────
+function tick(){
+  const d = new Date(), p = n=>String(n).padStart(2,'0');
+  $('#clock').textContent = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  const t = nowMin();
+  const day = d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(), EVENT = 20261227;
+  let live = -1;
+  SLOTS.forEach(([s,e],i)=>{ const on = day===EVENT && t>=toMin(s) && t<toMin(e); if(on) live=i; $(`#slot-${i}`)?.classList.toggle('is-live', on); });
+  let msg;
+  if(day < EVENT){ const days = Math.round((new Date(2026,11,27) - new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+    msg = `<span class="chip c-live">還有 ${days} 天</span><b>12/27（日）</b> 15:00 報到熱身，15:10 開賽`; }
+  else if(day > EVENT) msg = `<span class="chip c-live">賽事結束</span>感謝大家參與！`;
+  else if(t < toMin('15:00')) msg = `<span class="chip c-live">今天比賽</span>15:00 報到熱身，<b>15:10</b> 第 1 輪開賽`;
+  else if(t < toMin('15:10')) msg = `<span class="chip c-live">熱身中</span>第 1 輪 <b>15:10</b> 開賽，請到 C、D、E、F 場準備`;
+  else if(live>=0) { const nx = SLOTS[live+1]; msg = `<span class="chip c-live">● 進行中</span>${live===6?'決賽':'第 '+(live+1)+' 輪'} <b>${SLOTS[live][0]}–${SLOTS[live][1]}</b>${nx?`　下一輪 ${nx[0]}`:''}`; }
+  else if(t < toMin('16:00') && t >= toMin('15:55')) msg = `<span class="chip c-live">換場</span>16:00 第 4 輪開始，只剩 D、E、F 場`;
+  else msg = `<span class="chip c-live">賽事結束</span>感謝大家參與！`;
+  $('#nowBar').innerHTML = msg;
+}
+
+// ── Score input + persistence ────────────
+const pending = {}, writing = {}, timers = {};
+function setSync(ok, text){ $('#sync').classList.toggle('ok', ok); $('#syncText').textContent = text; }
+function onInput(e){
+  const inp = e.target; if(!inp.classList.contains('score')) return;
+  const id = inp.dataset.m, k = inp.dataset.k;
+  const v = inp.value === '' ? null : Math.max(0, Math.min(99, parseInt(inp.value,10)));
+  scores[id] = {...(scores[id]||{}), [k]: v};
+  refreshAll();
+  pending[id] = true;
+  clearTimeout(timers[id]); timers[id] = setTimeout(()=>flush(id), 700);
+}
+async function flush(id){
+  if(writing[id]) return;           // the running write picks up the latest value
+  writing[id] = true;
+  try{
+    while(pending[id]){
+      pending[id] = false;
+      const r = scores[id] || {};
+      const res = await fetch('/api/friendly/score', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({id, s1: r.s1 ?? null, s2: r.s2 ?? null})});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+    }
+  }catch(err){
+    pending[id] = false;
+    toast('比分暫時無法儲存，請確認網路後再輸入一次。');
+  }finally{ writing[id] = false; }
+}
+document.addEventListener('input', onInput);
+
+// ── Tabs & filters ───────────────────────
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-selected', String(x===b)));
+  ['schedule','standings','roster'].forEach(v=>$('#view-'+v).hidden = v!==b.dataset.tab);
+  try{ localStorage.setItem('bf-tab', b.dataset.tab); }catch{}
+}));
+$('#filter').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  filterCat = b.dataset.f;
+  $('#filter').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+  document.querySelectorAll('.match').forEach(applyFilter);
+});
+$('#q').addEventListener('input', e=>{ query = e.target.value.trim().toLowerCase(); document.querySelectorAll('.match').forEach(applyFilter); });
+
+// ── Boot ─────────────────────────────────
+renderSchedule(); renderStandings(); renderRoster(); tick(); setInterval(tick, 15000);
+try{ const t = localStorage.getItem('bf-tab'); if(t) document.querySelector(`nav.tabs [data-tab="${t}"]`)?.click(); }catch{}
+setSync(false, '連線中…');
+
+function connect(){
+  const es = new EventSource('/api/friendly/events');
+  es.onopen = ()=>setSync(true, '即時同步');
+  es.onmessage = e=>{
+    const data = JSON.parse(e.data);
+    for(const [id,v] of Object.entries(data)){
+      if(pending[id] || writing[id]) continue;
+      scores[id] = {s1: Number.isFinite(v.s1)?v.s1:null, s2: Number.isFinite(v.s2)?v.s2:null};
+    }
+    setSync(true, '即時同步');
+    refreshAll();
+  };
+  es.onerror = ()=>setSync(false, '重新連線中…');   // EventSource retries on its own
+}
+connect();
+</script>
+</body>
+</html>

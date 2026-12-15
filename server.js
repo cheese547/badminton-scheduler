@@ -94,8 +94,87 @@ app.get('/api/events', (req, res) => {
   req.on('close', () => clients.delete(res));
 });
 
+// ─── Friendly match 2026/12/27: open scoring, no admin key ───
+// Scores live in a separate Gist file (friendly.json) so the main state is untouched.
+const FRIENDLY_IDS = new Set([
+  ...Array.from({ length: 21 }, (_, i) => 'M' + String(i + 1).padStart(2, '0')),
+  'F1', 'F2', 'F3'
+]);
+let friendlyScores = {};
+const friendlyClients = new Set();
+let friendlySaveTimer = null;
+
+async function loadFriendly() {
+  if (!GIST_ID || !GITHUB_TOKEN) return {};
+  try {
+    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      headers: { 'Authorization': `Bearer ${GITHUB_TOKEN}`, 'Accept': 'application/vnd.github.v3+json' }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const file = data.files['friendly.json'];
+    return file ? JSON.parse(file.content) : {};
+  } catch (e) {
+    console.error('Friendly load error:', e.message);
+    return {};
+  }
+}
+
+// Coalesce bursts of score edits into one Gist write
+function scheduleFriendlySave() {
+  if (!GIST_ID || !GITHUB_TOKEN) return;
+  clearTimeout(friendlySaveTimer);
+  friendlySaveTimer = setTimeout(() => {
+    fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${GITHUB_TOKEN}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ files: { 'friendly.json': { content: JSON.stringify(friendlyScores) } } })
+    }).then(r => { if (!r.ok) console.error('Friendly save error: HTTP', r.status); })
+      .catch(e => console.error('Friendly save error:', e.message));
+  }, 2000);
+}
+
+function cleanScore(v) {
+  if (v === null || v === '' || v === undefined) return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= 99 ? n : undefined;
+}
+
+app.get('/friendly', (req, res) => res.sendFile(path.join(__dirname, 'public', 'friendly.html')));
+
+app.get('/api/friendly', (req, res) => res.json(friendlyScores));
+
+app.post('/api/friendly/score', (req, res) => {
+  const { id } = req.body || {};
+  const s1 = cleanScore(req.body?.s1), s2 = cleanScore(req.body?.s2);
+  if (!FRIENDLY_IDS.has(id) || s1 === undefined || s2 === undefined) {
+    return res.status(400).json({ error: '比分格式不正確' });
+  }
+  friendlyScores[id] = { s1, s2, at: Date.now() };
+  const msg = `data: ${JSON.stringify({ [id]: friendlyScores[id] })}\n\n`;
+  friendlyClients.forEach(c => { try { c.write(msg); } catch {} });
+  res.json({ ok: true });
+  scheduleFriendlySave();
+});
+
+app.get('/api/friendly/events', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+  friendlyClients.add(res);
+  res.write(`data: ${JSON.stringify(friendlyScores)}\n\n`);
+  // Keep the connection alive through proxies that drop idle streams
+  const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch {} }, 25000);
+  req.on('close', () => { clearInterval(ping); friendlyClients.delete(res); });
+});
+
 // Load state from Gist on startup, then start listening
-loadFromGist().then(state => {
+Promise.all([loadFromGist(), loadFriendly().then(s => { friendlyScores = s; })]).then(([state]) => {
   stateCache = state;
   app.listen(PORT, () => {
     console.log(`🏸 Running on http://localhost:${PORT}  (admin key: ${ADMIN_KEY})`);
