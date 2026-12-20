@@ -172,28 +172,26 @@ td.pts{font-weight:900;font-size:15px}
 <script>
 const CAT = {MX:'混雙', MD:'男雙', WD:'女雙'};
 const TEAMS = {
-  MX1:{cat:'MX',g:'MXA',p:['李鎮宇','陳加莉']},
-  MX2:{cat:'MX',g:'MXA',p:['賴恩得','陳佳美']},
-  MX3:{cat:'MX',g:'MXA',p:['林安琪','林樂祈']},
-  MX4:{cat:'MX',g:'MXA',p:['周柔謙','楊昇']},
-  MX5:{cat:'MX',g:'MXB',p:['許潔敬','梁華恩']},
-  MX6:{cat:'MX',g:'MXB',p:['蔡長祐','呂佳臻']},
-  MX7:{cat:'MX',g:'MXB',p:['曹予寬','蔡佑瑄']},
-  MX8:{cat:'MX',g:'MXB',p:['林謙和','高亘'],org:1},
-  MD1:{cat:'MD',g:'MDA',p:['潘強尼','林新造'],org:1},
-  MD2:{cat:'MD',g:'MDA',p:['藍禹傑','楊理皓'],org:1},
-  MD3:{cat:'MD',g:'MDA',p:['李勤毅','許少凡'],org:1},
-  MD4:{cat:'MD',g:'MDB',p:['張芳銘','光遠'],org:1},
-  MD5:{cat:'MD',g:'MDB',p:['邱之永','聶永恩'],org:1},
-  MD6:{cat:'MD',g:'MDB',p:['陳柏安','張旭宏'],org:1},
+  MX1:{cat:'MX',g:'MX',p:['李鎮宇','陳加莉']},
+  MX2:{cat:'MX',g:'MX',p:['賴恩得','陳佳美']},
+  MX3:{cat:'MX',g:'MX',p:['林安琪','林樂祈']},
+  MX4:{cat:'MX',g:'MX',p:['周柔謙','楊昇']},
+  MX5:{cat:'MX',g:'MX',p:['許潔敬','梁華恩']},
+  MX6:{cat:'MX',g:'MX',p:['蔡長祐','呂佳臻']},
+  MD1:{cat:'MD',g:'MD',p:['潘強尼','林新造'],org:1},
+  MD2:{cat:'MD',g:'MD',p:['藍禹傑','楊理皓'],org:1},
+  MD3:{cat:'MD',g:'MD',p:['李勤毅','許少凡'],org:1},
+  MD4:{cat:'MD',g:'MD',p:['張芳銘','光遠'],org:1},
+  MD5:{cat:'MD',g:'MD',p:['邱之永','聶永恩'],org:1},
+  MD6:{cat:'MD',g:'MD',p:['陳柏安','張旭宏'],org:1},
+  MD7:{cat:'MD',g:'MD',p:['林謙和','時承安']},
   WD1:{cat:'WD',g:'WD',p:['周庭瑀','詩文']},
   WD2:{cat:'WD',g:'WD',p:['李念昀','彥樺']},
   WD3:{cat:'WD',g:'WD',p:['林詩蘋','Momo'],org:1},
+  WD4:{cat:'WD',g:'WD',p:['蔡佑瑄','高亘']},
 };
 const GROUPS = {
-  MXA:{cat:'MX',name:'混雙 A 組'}, MXB:{cat:'MX',name:'混雙 B 組'},
-  MDA:{cat:'MD',name:'男雙 A 組'}, MDB:{cat:'MD',name:'男雙 B 組'},
-  WD:{cat:'WD',name:'女雙'},
+  MX:{cat:'MX',name:'混雙'}, MD:{cat:'MD',name:'男雙'}, WD:{cat:'WD',name:'女雙'},
 };
 // slot: [start, end, courts, phase]
 const SLOTS = [
@@ -202,12 +200,11 @@ const SLOTS = [
 ];
 // [id, slotIndex, court, teamA, teamB, group]
 const MATCHES = [
-  ['M01',0,1,'MX5','MX7','MXB'],['M02',0,2,'MX6','MX8','MXB'],['M03',0,3,'MD4','MD6','MDB'],['M21',0,4,'MD1','MD2','MDA'],
-  ['M05',1,1,'MX1','MX2','MXA'],['M06',1,2,'MX3','MX4','MXA'],['M07',1,3,'MD2','MD3','MDA'],['M08',1,4,'WD2','WD3','WD'],
-  ['M09',2,1,'MX5','MX6','MXB'],['M10',2,2,'MX7','MX8','MXB'],['M11',2,3,'MD4','MD5','MDB'],['M12',2,4,'WD1','WD3','WD'],
-  ['M13',3,1,'MX1','MX3','MXA'],['M14',3,2,'MX2','MX4','MXA'],['M15',3,3,'MD1','MD3','MDA'],
-  ['M16',4,1,'MX5','MX8','MXB'],['M17',4,2,'MX6','MX7','MXB'],['M04',4,3,'WD1','WD2','WD'],
-  ['M19',5,1,'MX1','MX4','MXA'],['M20',5,2,'MX2','MX3','MXA'],['M18',5,3,'MD5','MD6','MDB'],
+  ['M01',0,1,'MX2','MX3','MX'],['M02',0,2,'MX5','MX6','MX'],['M03',0,3,'MX1','MX4','MX'],['M04',0,4,'MD2','MD3','MD'],
+  ['M05',1,1,'MD5','MD6','MD'],['M06',1,2,'MD7','MD1','MD'],['M07',1,3,'WD1','WD2','WD'],['M08',1,4,'WD3','WD4','WD'],
+  ['M09',2,1,'MX1','MX3','MX'],['M10',2,2,'MX4','MX6','MX'],['M11',2,3,'MX2','MX5','MX'],['M12',2,4,'MD3','MD4','MD'],
+  ['M13',3,1,'MD6','MD7','MD'],['M14',3,2,'WD2','WD3','WD'],['M15',3,3,'WD4','WD1','WD'],['M16',4,1,'MX4','MX5','MX'],
+  ['M17',4,2,'MX3','MX6','MX'],['M18',4,3,'MD1','MD2','MD'],['M19',5,1,'MX1','MX2','MX'],['M20',5,2,'MD4','MD5','MD'],
 ].map(([id,s,c,a,b,g])=>({id,slot:s,court:c,a,b,g,cat:GROUPS[g].cat}));
 // Finals fill from standings
 const FINALS = [
@@ -320,7 +317,7 @@ function renderRoster(){
   $('#roster').innerHTML = ['MX','MD','WD'].map(cat=>{
     const ts = Object.entries(TEAMS).filter(([,t])=>t.cat===cat);
     return `<div class="gcard"><h3><span class="chip c-${cat}">${CAT[cat]}</span>${ts.length} 隊</h3><ul>
-      ${ts.map(([id,t])=>`<li><span class="id">${id}</span><span class="who">${esc(t.p.join(' / '))}</span><span class="tag">${GROUPS[t.g].name.replace(/^\S+ /,'')}</span>${t.org?'<span class="tag org">主辦配對</span>':''}</li>`).join('')}
+      ${ts.map(([id,t])=>`<li><span class="id">${id}</span><span class="who">${esc(t.p.join(' / '))}</span>${t.org?'<span class="tag org">主辦配對</span>':''}</li>`).join('')}
     </ul></div>`;
   }).join('');
 }
