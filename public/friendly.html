@@ -50,6 +50,11 @@ main{padding-block:20px 48px}
 .venue .info{flex:1 1 180px;min-width:0}
 .venue a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:var(--court);color:var(--court-ink);font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
 .venue a:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.notice{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--court)}
+.notice .lbl{font-size:12px;color:var(--court);font-weight:900;letter-spacing:.04em}
+.notice p{margin:2px 0 0;font-weight:700;font-size:15.5px}
+.notice .keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.notice .keys span{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--court-soft);color:var(--court)}
 .now{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);margin-bottom:18px}
 .now b{font-family:var(--display);font-size:20px;font-variant-numeric:tabular-nums}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
@@ -148,6 +153,13 @@ td.pts{font-weight:900;font-size:15px}
     <div class="info"><div class="lbl">比賽時間</div><div class="name">2026/12/27（日）15:00–17:00</div></div>
     <div class="info"><div class="lbl">比賽地點</div><div class="name">新店國民運動中心</div></div>
     <a href="https://maps.app.goo.gl/LZKGjcgQ1PL8VLXJ6" target="_blank" rel="noopener">在 Google 地圖開啟 ↗</a>
+  </div>
+  <div class="notice" role="note">
+    <div>
+      <div class="lbl">注意事項</div>
+      <p>開始比賽前，請先跟隊友和對手自我介紹！</p>
+      <div class="keys"><span>姓名</span><span>團契</span><span>小家</span></div>
+    </div>
   </div>
   <section id="view-schedule">
     <div class="now" id="nowBar"></div>
