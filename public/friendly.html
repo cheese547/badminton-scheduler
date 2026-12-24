@@ -209,16 +209,19 @@ const SLOTS = [
 ];
 // [id, slotIndex, court, teamA, teamB, group]
 const MATCHES = [
-  ['M01',0,1,'MX7','MX1','MX'],['M02',0,2,'MD1','MD3','MD'],['M03',0,3,'MD4','MD6','MD'],['M04',0,4,'MD2','MD5','MD'],
-  ['M05',1,1,'MX3','MX4','MX'],['M06',1,2,'MX5','MX6','MX'],['M07',1,3,'WD2','WD3','WD'],['M08',1,4,'WD4','WD1','WD'],
-  ['M09',2,1,'MX1','MX2','MX'],['M10',2,2,'MD2','MD3','MD'],['M11',2,3,'MD5','MD6','MD'],['M12',2,4,'MD1','MD4','MD'],
-  ['M13',3,1,'MX4','MX5','MX'],['M14',3,2,'MX6','MX7','MX'],['M15',3,3,'WD3','WD4','WD'],['M16',4,1,'MX2','MX3','MX'],
-  ['M17',4,2,'MD4','MD5','MD'],['M18',4,3,'WD1','WD2','WD'],['M19',5,1,'MD1','MD2','MD'],['M20',5,2,'MD3','MD6','MD'],
+  ['M01',0,1,'MX3','MX4','MX'],['M02',0,2,'MX5','MX6','MX'],['M03',0,3,'WD1','WD2','WD'],['M04',0,4,'WD3','WD4','WD'],
+  ['M05',1,1,'MX1','MX2','MX'],['M06',1,2,'MD1','MD2','MD'],['M07',1,3,'MD3','MD4','MD'],['M08',1,4,'MD5','MD6','MD'],
+  ['M09',2,1,'MX4','MX5','MX'],['M10',2,2,'MX6','MX7','MX'],['M11',2,3,'WD2','WD3','WD'],['M12',2,4,'WD4','WD1','WD'],
+  ['M13',3,1,'MX2','MX3','MX'],['M14',3,2,'MD2','MD3','MD'],['M15',3,3,'MD4','MD5','MD'],['M16',4,1,'MX7','MX1','MX'],
+  ['M17',4,2,'MD6','MD1','MD'],
 ].map(([id,s,c,a,b,g])=>({id,slot:s,court:c,a,b,g,cat:GROUPS[g].cat}));
 // Finals fill from standings
-// Mixed doubles 3rd/4th place, 16:30 on court F (all mixed games end by 16:15)
+// Placement games take teams from the category ranking once that category's games are all scored
 const PLACEMENTS = [
-  {id:'M21',slot:5,court:3,cat:'MX',a:['MX',3],b:['MX',4],title:'混雙三四名賽'},
+  {id:'M18',slot:4,court:3,cat:'WD',a:['WD',3],b:['WD',4],title:'女雙三四名賽'},
+  {id:'M19',slot:5,court:1,cat:'MX',a:['MX',3],b:['MX',4],title:'混雙三四名賽'},
+  {id:'M20',slot:5,court:2,cat:'MD',a:['MD',3],b:['MD',4],title:'男雙三四名賽'},
+  {id:'M21',slot:5,court:3,cat:'MD',a:['MD',5],b:['MD',6],title:'男雙五六名賽'},
 ];
 const FINALS = [
   {id:'F1',slot:6,court:1,cat:'MX',a:['MX',1],b:['MX',2],title:'混雙決賽'},
@@ -289,7 +292,7 @@ function renderSchedule(){
     h += `<div class="slot" id="slot-${i}"><div class="t"><div class="s">${s}</div><div class="e">– ${e}</div><div class="lbl">${i===6?'決賽':'第 '+(i+1)+' 輪'}</div></div>
       <div class="courts">${ms.map(m=>matchCard(m,Array.isArray(m.a))).join('')}</div></div>`;
   });
-  h += `<div class="note-row"><span class="t">決賽人選</span>同項目所有隊伍比勝場數，勝場相同比淨勝分（得分－失分），再相同比總得分，前兩名進決賽；混雙第 3、4 名在 16:30 打三四名賽。</div>`;
+  h += `<div class="note-row"><span class="t">決賽人選</span>同項目所有隊伍比勝場數，勝場相同比淨勝分（得分－失分），再相同比總得分，前兩名進決賽，第 3、4 名打三四名賽（男雙第 5、6 名另打五六名賽）。</div>`;
   $('#schedule').innerHTML = h;
   [...MATCHES, ...PLACEMENTS, ...FINALS].forEach(patchMatch);
 }
