@@ -216,12 +216,12 @@ const MATCHES = [
   ['M17',4,2,'MD6','MD1','MD'],
 ].map(([id,s,c,a,b,g])=>({id,slot:s,court:c,a,b,g,cat:GROUPS[g].cat}));
 // Finals fill from standings
-// Placement games take teams from the category ranking once that category's games are all scored
+// Bonus games (加碼賽) take teams from the category ranking once that category's games are all scored
 const PLACEMENTS = [
-  {id:'M18',slot:4,court:3,cat:'WD',a:['WD',3],b:['WD',4],title:'女雙三四名賽'},
-  {id:'M19',slot:5,court:1,cat:'MX',a:['MX',3],b:['MX',4],title:'混雙三四名賽'},
-  {id:'M20',slot:5,court:2,cat:'MD',a:['MD',3],b:['MD',4],title:'男雙三四名賽'},
-  {id:'M21',slot:5,court:3,cat:'MD',a:['MD',5],b:['MD',6],title:'男雙五六名賽'},
+  {id:'M18',slot:4,court:3,cat:'WD',a:['WD',3],b:['WD',4],title:'女雙加碼賽',extra:1},
+  {id:'M19',slot:5,court:1,cat:'MX',a:['MX',3],b:['MX',4],title:'混雙加碼賽',extra:1},
+  {id:'M20',slot:5,court:2,cat:'MD',a:['MD',3],b:['MD',4],title:'男雙加碼賽 1',extra:1},
+  {id:'M21',slot:5,court:3,cat:'MD',a:['MD',5],b:['MD',6],title:'男雙加碼賽 2',extra:1},
 ];
 const FINALS = [
   {id:'F1',slot:6,court:1,cat:'MX',a:['MX',1],b:['MX',2],title:'混雙決賽'},
@@ -292,16 +292,18 @@ function renderSchedule(){
     h += `<div class="slot" id="slot-${i}"><div class="t"><div class="s">${s}</div><div class="e">– ${e}</div><div class="lbl">${i===6?'決賽':'第 '+(i+1)+' 輪'}</div></div>
       <div class="courts">${ms.map(m=>matchCard(m,Array.isArray(m.a))).join('')}</div></div>`;
   });
-  h += `<div class="note-row"><span class="t">決賽人選</span>同項目所有隊伍比勝場數，勝場相同比淨勝分（得分－失分），再相同比總得分，前兩名進決賽，第 3、4 名打三四名賽（男雙第 5、6 名另打五六名賽）。</div>`;
+  h += `<div class="note-row"><span class="t">決賽人選</span>同項目所有隊伍比勝場數，勝場相同比淨勝分（得分－失分），再相同比總得分，前兩名進決賽；加碼賽隊伍也依一般賽成績自動安排。</div>`;
   $('#schedule').innerHTML = h;
   [...MATCHES, ...PLACEMENTS, ...FINALS].forEach(patchMatch);
 }
 function patchMatch(m){
   const isFinal = Array.isArray(m.a);   // finals and placement games take teams from the ranking
   const ta = isFinal ? finalTeam(m.a) : m.a, tb = isFinal ? finalTeam(m.b) : m.b;
+  // Bonus games (extra) never show a rank, only the finals do
   const label = (t, src) => t
-    ? `${esc(teamName(t))}<small>${t}${isFinal?' ・ '+CAT[src[0]]+'第 '+src[1]+' 名':''}</small>`
-    : `${CAT[src[0]]}第 ${src[1]} 名<small>${CAT[src[0]]}比賽全部結束後產生</small>`;
+    ? `${esc(teamName(t))}<small>${t}${isFinal&&!m.extra?' ・ '+CAT[src[0]]+'第 '+src[1]+' 名':''}</small>`
+    : m.extra ? `隊伍待定<small>${CAT[src[0]]}一般賽結束後產生</small>`
+              : `${CAT[src[0]]}第 ${src[1]} 名<small>${CAT[src[0]]}一般賽結束後產生</small>`;
   const na = $(`#n-${m.id}-a`), nb = $(`#n-${m.id}-b`);
   na.innerHTML = label(ta, m.a); nb.innerHTML = label(tb, m.b);
   na.classList.toggle('tbd',!ta); nb.classList.toggle('tbd',!tb);
